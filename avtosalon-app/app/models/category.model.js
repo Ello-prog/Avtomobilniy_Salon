@@ -13,12 +13,5 @@ module.exports = (sequelize, Sequelize) => {
     }
   }, { underscored: true });
 
-  Category.belongsTo(Category, {
-    as: "parent",
-    foreignKey: "parentId",
-    onDelete: "CASCADE"
-  });
-  Category.hasMany(Category, { as: "children", foreignKey: "parentId" });
-
   return Category;
 };
