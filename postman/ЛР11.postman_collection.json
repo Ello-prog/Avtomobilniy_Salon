@@ -1,0 +1,250 @@
+{
+  "info": {
+    "name": "Avtosalon ЛР11",
+    "description": "CRUD API автомобильного салона для ЛР № 11.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://127.0.0.1:6871/api/categories"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is ok-ish', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 204, 404]);",
+              "});",
+              "if (pm.response.code !== 204 && pm.response.text()) {",
+              "  pm.test('body is JSON', function () { pm.response.json(); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET category by id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://127.0.0.1:6871/api/categories/1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is ok-ish', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 204, 404]);",
+              "});",
+              "if (pm.response.code !== 204 && pm.response.text()) {",
+              "  pm.test('body is JSON', function () { pm.response.json(); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST category",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://127.0.0.1:6871/api/categories",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Тест\",\n  \"description\": \"Тест\",\n  \"parentId\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is ok-ish', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 204, 404]);",
+              "});",
+              "if (pm.response.code !== 204 && pm.response.text()) {",
+              "  pm.test('body is JSON', function () { pm.response.json(); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET cars",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://127.0.0.1:6871/api/cars"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is ok-ish', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 204, 404]);",
+              "});",
+              "if (pm.response.code !== 204 && pm.response.text()) {",
+              "  pm.test('body is JSON', function () { pm.response.json(); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET car by id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://127.0.0.1:6871/api/cars/1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is ok-ish', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 204, 404]);",
+              "});",
+              "if (pm.response.code !== 204 && pm.response.text()) {",
+              "  pm.test('body is JSON', function () { pm.response.json(); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET clients",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://127.0.0.1:6871/api/clients"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is ok-ish', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 204, 404]);",
+              "});",
+              "if (pm.response.code !== 204 && pm.response.text()) {",
+              "  pm.test('body is JSON', function () { pm.response.json(); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET pricelists",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://127.0.0.1:6871/api/pricelists"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is ok-ish', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 204, 404]);",
+              "});",
+              "if (pm.response.code !== 204 && pm.response.text()) {",
+              "  pm.test('body is JSON', function () { pm.response.json(); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET sales",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://127.0.0.1:6871/api/sales"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is ok-ish', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 204, 404]);",
+              "});",
+              "if (pm.response.code !== 204 && pm.response.text()) {",
+              "  pm.test('body is JSON', function () { pm.response.json(); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

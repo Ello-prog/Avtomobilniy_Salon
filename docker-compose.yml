@@ -1,3 +1,5 @@
+name: bd-lab-12
+
 services:
   postgresdb:
     image: postgres:15-alpine
