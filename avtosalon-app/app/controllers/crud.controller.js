@@ -1,3 +1,6 @@
+const { Transaction } = require("sequelize");
+const { readPagination } = require("./pagination");
+
 function wrap(handler) {
   return (req, res) => {
     Promise.resolve(handler(req, res)).catch((err) => {
@@ -22,6 +25,29 @@ function createController(model, keys = ["id"]) {
 
     findAll: wrap(async (_req, res) => {
       res.json(await model.findAll({ order: keys.map((key) => [key, "ASC"]) }));
+    }),
+
+    findAllPaged: wrap(async (req, res) => {
+      const [page, size] = readPagination(req.query);
+      const offset = (page - 1) * size;
+      if (!Number.isSafeInteger(offset)) throw new Error("Page offset is out of range");
+
+      const { count, rows } = await model.sequelize.transaction(
+        { isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ },
+        (transaction) => model.findAndCountAll({
+          order: keys.map((key) => [key, "ASC"]),
+          offset,
+          limit: size,
+          transaction
+        })
+      );
+
+      res.json({
+        totalItems: count,
+        totalPages: Math.ceil(count / size),
+        currentPage: page,
+        items: rows
+      });
     }),
 
     findOne: wrap(async (req, res) => {

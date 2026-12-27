@@ -9,13 +9,38 @@
 ## Запуск
 
 ```sh
-docker compose -p bd-lab-12 up -d --build --wait
-docker compose -p bd-lab-12 ps
-docker compose -p bd-lab-12 logs app
-curl -fsS http://127.0.0.1:6872/health
+docker compose -p avtosalon-project up -d --build --wait
+docker compose -p avtosalon-project ps
+docker compose -p avtosalon-project logs app
+curl -fsS http://127.0.0.1:6868/health
 ```
 
-По умолчанию используются API `http://127.0.0.1:6872`, PostgreSQL `127.0.0.1:5438`, база `avtosalon_lab12`. Порт Node.js в контейнере — `8080`. Для своих настроек скопируйте `.env.sample` в `.env`.
+По умолчанию используются API `http://127.0.0.1:6868`, PostgreSQL `127.0.0.1:5433`, база `avtosalon_labs`. Порт Node.js в контейнере — `8080`. Для своих настроек скопируйте `.env.sample` в `.env`.
+
+Если PostgreSQL уже работает в группе `avtosalon-project` со старым томом, создайте новую учебную базу внутри существующего контейнера и пересоберите приложение:
+
+```bash
+docker compose exec -T postgresdb psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+SELECT 'CREATE DATABASE avtosalon_labs'
+WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'avtosalon_labs')\gexec
+SQL
+docker compose up -d --no-deps --build --wait app
+```
+
+## ЛР № 13. Swagger и постраничная выдача
+
+- [Swagger UI](http://127.0.0.1:6868/api-docs/) открывает документацию и позволяет отправлять запросы.
+- [OpenAPI 3.0.0](http://127.0.0.1:6868/openapi.json) содержит машиночитаемую спецификацию.
+- `GET /api/cars/paged?page=2&size=5` возвращает поля `totalItems`, `totalPages`, `currentPage` и массив `items`, отсортированный по `id`.
+- По умолчанию используются `page=1` и `size=10`. Размер страницы от 1 до 100. При неверных параметрах API возвращает `400`. Страница за пределами каталога содержит пустой массив.
+
+```sh
+docker compose exec -T app npm run demo
+docker compose exec -T app npm test
+curl -fsS 'http://127.0.0.1:6868/api/cars/paged?page=2&size=5'
+```
+
+Команда `npm run demo` загружает шесть учебных автомобилей, категорию и одну цену. При повторном запуске автомобили ищутся по VIN.
 
 ## Маршруты
 
@@ -27,7 +52,7 @@ curl -fsS http://127.0.0.1:6872/health
 
 Обычный ключ — `/:id`. Для `/pricelist-items` используется `/:pricelistId/:carId`, для `/sale-items` — `/:saleId/:carId`.
 
-`POST` возвращает созданную запись и `201`. `PUT` обновляет переданные поля и возвращает запись с `200`. Удаление одной записи возвращает `204`, удаление всех записей коллекции — `200` и число удалённых строк в поле `deleted`. Внешние ключи PostgreSQL ограничивают удаление связанных записей. У категорий действует каскадное удаление дочерних строк, заданное связью в ЛР № 10.
+`POST` возвращает созданную запись и `201`. `PUT` обновляет переданные поля и возвращает запись с `200`. Удаление одной записи возвращает `204`, удаление всех записей коллекции — `200` и число удалённых строк в теле ответа. Внешние ключи PostgreSQL ограничивают удаление связанных записей. У категорий действует каскадное удаление дочерних строк, заданное связью в ЛР № 10.
 
 ## Запросы ЛР № 12
 
@@ -45,9 +70,9 @@ curl -fsS http://127.0.0.1:6872/health
 
 ## Проверка
 
-Импортируйте коллекцию Postman для ЛР № 12 и запустите её целиком. В первом разделе коллекция обращается к CRUD API. Во втором проверяет ответы нестандартных маршрутов.
+Коллекция Postman для ЛР № 12 содержит адреса и идентификаторы прежнего стенда. Для запуска на общем стенде подставьте порт `6868` и идентификаторы текущей базы. В первом разделе коллекция обращается к CRUD API. Во втором проверяет ответы нестандартных маршрутов.
 
-В pgAdmin подключитесь к `127.0.0.1:5438`, выберите базу `avtosalon_lab12` и откройте Query Tool. Пользователь и пароль берутся из параметров Compose или локального `.env`.
+В pgAdmin подключитесь к `127.0.0.1:5433`, выберите базу `avtosalon_labs` и откройте Query Tool. Пользователь и пароль берутся из параметров Compose или локального `.env`.
 
 ```
 SELECT car.id AS car_id, car.vin, car.category_id,
