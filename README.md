@@ -1,23 +1,38 @@
 # Автомобильный салон
 
-Учебный проект по дисциплине «База данных». Автор — Куртсеитов Али, И-2-25.
+Учебное REST API по дисциплине «База данных». Приложение хранит каталог автомобилей, прайс-листы и продажи. Сервер работает на Node.js и Express, модели Sequelize используют PostgreSQL. Лабораторные работы № 13 и № 14 запускаются в одном проекте Docker Compose `avtosalon-project`.
 
-В ЛР № 11 к автомобильному салону добавлено HTTP API. Предметная область взята из ЛР № 6, схема из ЛР № 7, окружение Docker Compose из ЛР № 8, модели Sequelize из ЛР № 9, ассоциации в `references.model.js` из ЛР № 10. Модель `Category` соответствует иерархии категорий автомобилей из методички ЛР № 11.
+Автор: Куртсеитов Али, группа И-2-25.
 
-В ЛР № 12 добавлены маршруты с прямыми запросами к PostgreSQL. `define.underscored` сохраняет имена столбцов в snake_case. `sequelize.query` получает значения через именованные `replacements`, а `model` и `mapToModel: true` сопоставляют поля результата с моделью Sequelize.
+## Схема базы данных
 
-## Запуск
+| Раздел | Таблицы | Назначение |
+| --- | --- | --- |
+| Каталог | `categories`, `cars` | Иерархия категорий и автомобили, идентифицируемые по VIN |
+| Цены | `pricelists`, `pricelist_items` | Прайс-листы по датам и цены автомобилей |
+| Продажи | `clients`, `sales`, `sale_items` | Клиенты, продажи и автомобили в каждой продаже |
 
-```sh
-docker compose -p avtosalon-project up -d --build --wait
-docker compose -p avtosalon-project ps
-docker compose -p avtosalon-project logs app
+![Схема первичных и внешних ключей PostgreSQL](docs/schema-keys.svg)
+
+[Открыть схему со всеми полями и типами](docs/schema-full.svg).
+
+Категория может ссылаться на родительскую категорию через `parent_id`. В таблице `pricelist_items` пара `(pricelist_id, car_id)` образует первичный ключ. В таблице `sale_items` первичный ключ — пара `(sale_id, car_id)`. Продажа ссылается на клиента и прайс-лист через `client_id` и `pricelist_id`.
+
+## Установка и запуск
+
+Требуются Git, Docker Desktop или Docker Engine с Docker Compose.
+
+```bash
+git clone -b lab14 https://github.com/Ello-prog/Avtomobilniy_Salon.git
+cd Avtomobilniy_Salon
+docker compose up -d --build --wait
+docker compose ps
 curl -fsS http://127.0.0.1:6868/health
 ```
 
-По умолчанию используются API `http://127.0.0.1:6868`, PostgreSQL `127.0.0.1:5433`, база `avtosalon_labs`. Порт Node.js в контейнере — `8080`. Для своих настроек скопируйте `.env.sample` в `.env`.
+Ответ проверки запуска — `{"status":"ok"}`. Compose запускает сервисы `app` и `postgresdb` в группе `avtosalon-project`. API доступен на `127.0.0.1:6868`, PostgreSQL — на `127.0.0.1:5433`. Учебная база называется `avtosalon_labs`. Параметры находятся в `.env`, значения для нового окружения приведены в `.env.sample`.
 
-Если PostgreSQL уже работает в группе `avtosalon-project` со старым томом, создайте новую учебную базу внутри существующего контейнера и пересоберите приложение:
+Если группа `avtosalon-project` уже запущена со старым томом, создайте учебную базу внутри существующего PostgreSQL и пересоберите сервис приложения. Команды сохраняют прежние базы и том.
 
 ```bash
 docker compose exec -T postgresdb psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
@@ -27,57 +42,51 @@ SQL
 docker compose up -d --no-deps --build --wait app
 ```
 
-## ЛР № 13. Swagger и постраничная выдача
+Остановить все сервисы проекта можно командой `docker compose stop`.
 
-- [Swagger UI](http://127.0.0.1:6868/api-docs/) открывает документацию и позволяет отправлять запросы.
-- [OpenAPI 3.0.0](http://127.0.0.1:6868/openapi.json) содержит машиночитаемую спецификацию.
-- `GET /api/cars/paged?page=2&size=5` возвращает поля `totalItems`, `totalPages`, `currentPage` и массив `items`, отсортированный по `id`.
-- По умолчанию используются `page=1` и `size=10`. Размер страницы от 1 до 100. При неверных параметрах API возвращает `400`. Страница за пределами каталога содержит пустой массив.
+## Учебные данные
 
-```sh
+```bash
 docker compose exec -T app npm run demo
-docker compose exec -T app npm test
+```
+
+Скрипт загружает шесть автомобилей с учебными VIN, категорию, прайс-лист и одну цену. При повторном запуске он находит существующие автомобили по VIN. На чистой базе после загрузки будет шесть машин. В базе, где уже выполнялась ЛР № 13, сохраняются автомобили, добавленные через Swagger UI.
+
+## Запросы к API
+
+```bash
+curl -fsS http://127.0.0.1:6868/api/cars
 curl -fsS 'http://127.0.0.1:6868/api/cars/paged?page=2&size=5'
+curl -fsS http://127.0.0.1:6868/api/cars/1/category
+curl -fsS 'http://127.0.0.1:6868/api/cars/1/price?date=2026-12-31'
 ```
 
-Команда `npm run demo` загружает шесть учебных автомобилей, категорию и одну цену. При повторном запуске автомобили ищутся по VIN.
+Примеры с `id=1` рассчитаны на свежую базу после загрузки учебных данных. Для существующей базы возьмите идентификатор из ответа `GET /api/cars` или вывода `npm run demo`. Пагинация возвращает `totalItems`, `totalPages`, `currentPage` и отсортированный по `id` массив `items`. При размере страницы 5 в чистой базе на второй странице будет один автомобиль.
 
-## Маршруты
-
-`GET`, `POST` и `DELETE` принимают путь коллекции под `/api`. `GET`, `PUT` и `DELETE` для записи принимают параметры ключа. Поля JSON записываются в camelCase, как в моделях Sequelize.
-
-- Каталог: `/categories`, `/cars`.
-- Цены: `/pricelists`, `/pricelist-items`.
-- Продажи: `/clients`, `/sales`, `/sale-items`.
-
-Обычный ключ — `/:id`. Для `/pricelist-items` используется `/:pricelistId/:carId`, для `/sale-items` — `/:saleId/:carId`.
-
-`POST` возвращает созданную запись и `201`. `PUT` обновляет переданные поля и возвращает запись с `200`. Удаление одной записи возвращает `204`, удаление всех записей коллекции — `200` и число удалённых строк в теле ответа. Внешние ключи PostgreSQL ограничивают удаление связанных записей. У категорий действует каскадное удаление дочерних строк, заданное связью в ЛР № 10.
-
-## Запросы ЛР № 12
-
-Все пути перечислены с общим префиксом `/api`. Метод — `GET`.
-
-- `/cars/:id/categoryname` — имя категории автомобиля в поле `name`.
-- `/cars/:id/category` — полная запись категории.
-- `/cars/:id/price?date=2026-12-31` — цена автомобиля на указанную дату. Формат даты — `YYYY-MM-DD`.
-- `/categories/:id/cars` — автомобили выбранной категории.
-- `/sales/:id/items` — позиции указанной продажи.
-- `/clients/:id/sales?cancelled=false` — продажи клиента с фильтром по признаку аннулирования.
-- `/pricelists/:id/cars` — автомобили прайс-листа.
-
-Запросы к одной записи возвращают `404` при её отсутствии. Запросы к спискам возвращают пустой массив, если совпадений нет. Некорректные параметры дают `400`. Поля моделей в JSON используют camelCase.
-
-## Проверка
-
-Коллекция Postman для ЛР № 12 содержит адреса и идентификаторы прежнего стенда. Для запуска на общем стенде подставьте порт `6868` и идентификаторы текущей базы. В первом разделе коллекция обращается к CRUD API. Во втором проверяет ответы нестандартных маршрутов.
-
-В pgAdmin подключитесь к `127.0.0.1:5433`, выберите базу `avtosalon_labs` и откройте Query Tool. Пользователь и пароль берутся из параметров Compose или локального `.env`.
-
+```bash
+curl -i -X POST http://127.0.0.1:6868/api/categories \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Электромобили"}'
 ```
-SELECT car.id AS car_id, car.vin, car.category_id,
-       c.name AS category_name, c.parent_id
-FROM public.cars AS car
-JOIN public.categories AS c ON c.id = car.category_id
-ORDER BY car.id;
+
+Первый запрос создаёт категорию и возвращает `201`. Повторный запрос с тем же названием возвращает `409`. Несуществующий идентификатор даёт `404` при запросе отдельной записи.
+
+## Документация API
+
+- [Swagger UI](http://127.0.0.1:6868/api-docs/) для просмотра и выполнения запросов.
+- [OpenAPI 3.0.0](http://127.0.0.1:6868/openapi.json) для импорта в другие инструменты.
+- [Коллекция Postman ЛР № 11](postman/ЛР11.postman_collection.json) и [коллекция Postman ЛР № 12](postman/ЛР12.postman_collection.json). Они содержат адреса и идентификаторы прежних стендов. При использовании на общем стенде подставьте порт `6868` и идентификаторы текущей базы.
+
+## Проверка и изменения
+
+```bash
+docker compose exec -T app npm test
 ```
+
+Тесты проверяют формат OpenAPI, совпадение описанных операций с маршрутами и параметры пагинации. При изменении моделей или маршрутов обновите документацию и повторите тесты.
+
+## Автор и зависимости
+
+Куртсеитов Али, И-2-25. [Профиль автора на GitHub](https://github.com/Ello-prog).
+
+[Express](https://expressjs.com/), [Sequelize v6](https://sequelize.org/docs/v6/), [PostgreSQL](https://www.postgresql.org/), [Swagger UI Express](https://www.npmjs.com/package/swagger-ui-express). В `avtosalon-app/package.json` для приложения указана лицензия ISC.
